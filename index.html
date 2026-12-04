@@ -361,7 +361,9 @@
             camera: { z: 50 },
             
             preload: {
-                autoScanLocal: true,
+                // 空目录下不要猜文件名发请求（会产生一堆 404 拖慢首屏）；
+                // 把照片放进 images/ 后再改为 true 即可自动扫描 1.jpg ~ 30.jpg
+                autoScanLocal: false,
                 scanCount: 30,
                 images: []
             }
@@ -1294,6 +1296,12 @@
             }
         }
 
+        // 页面切到后台或关闭时释放摄像头，避免设备被本页一直占用
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopCamera();
+        });
+        window.addEventListener('beforeunload', () => stopCamera());
+
         let cameraStarting = false;
         function startCameraSimple(deviceId) {
             // 只允许一个摄像头请求在跑，防止重复弹授权窗
@@ -1301,6 +1309,7 @@
             if (video && video.srcObject && !deviceId) return;
             cameraStarting = true;
             video = document.getElementById('webcam');
+            stopCamera();
             const constraints = { video: deviceId ? { deviceId: { exact: deviceId } } : { facingMode: 'user' } };
             if (navigator.mediaDevices?.enumerateDevices) {
                 navigator.mediaDevices.enumerateDevices().then(devices => {
@@ -1337,7 +1346,19 @@
                     if (wrap) wrap.style.display = '';
                 }).catch(e => {
                     cameraStarting = false;
-                    debugInfo.innerText = "摄像头错误：" + e.message;
+                    const name = (e && e.name) || "";
+                    const m = (e && e.message) || "";
+                    let msg;
+                    if (name === "NotAllowedError" || name === "PermissionDeniedError" || /permission|denied/i.test(m)) {
+                        msg = "摄像头权限被拒绝：请点地址栏左侧图标允许摄像头后，再点重试摄像头";
+                    } else if (name === "NotFoundError" || name === "DevicesNotFoundError" || /no camera|not found/i.test(m)) {
+                        msg = "未检测到摄像头";
+                    } else if (name === "NotReadableError" || /in use|could not start|track start|busy/i.test(m)) {
+                        msg = "摄像头被其他窗口或软件占用：请关掉其他同款网页标签、相机/会议/微信等软件后点重试";
+                    } else {
+                        msg = "摄像头错误：" + m;
+                    }
+                    debugInfo.innerText = msg;
                 }).finally(() => { cameraStarting = false; });
             }
         }
