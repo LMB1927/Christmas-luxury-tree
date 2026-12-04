@@ -10,12 +10,11 @@
         body {
             margin: 0;
             overflow: hidden;
-            /* 参考视频背景：深藏蓝 → 青蓝(湖蓝)斜向渐变，右上青蓝光晕，左下压暗 */
+            /* 兜底：与场景天空一致的深藏蓝 → 青蓝渐变 */
             background:
-                radial-gradient(ellipse 70% 60% at 82% 16%, rgba(64, 158, 182, 0.38), transparent 60%),
-                radial-gradient(ellipse 75% 62% at 12% 88%, rgba(8, 26, 50, 0.65), transparent 60%),
-                linear-gradient(135deg, #0a1c33 0%, #113a52 50%, #1c5f78 100%);
-            background-color: #0a1c33; /* Fallback */
+                radial-gradient(ellipse 70% 60% at 82% 16%, rgba(96, 190, 205, 0.3), transparent 60%),
+                linear-gradient(180deg, #2b7187 0%, #17495f 45%, #0a1c30 100%);
+            background-color: #0a1c30; /* Fallback */
             font-family: 'Times New Roman', serif;
         }
         #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
@@ -225,15 +224,15 @@
 
         /* 手势状态提示 */
         #gesture-status {
-            margin-top: 18px;
+            margin-top: 14px;
             margin-left: 60px;
             align-self: flex-start;
             color: rgba(252, 238, 167, 0.9);
-            font-size: 13px;
-            letter-spacing: 3px;
+            font-size: 10px;
+            letter-spacing: 2px;
             text-shadow: 0 0 12px rgba(252, 238, 167, 0.55);
             opacity: 0.9;
-            min-height: 18px;
+            min-height: 16px;
             text-align: left;
         }
 
@@ -365,12 +364,8 @@
             
             preload: {
                 autoScanLocal: true,
-                scanCount: 200, 
-                images: [
-                    './images/ky1.jpg',
-                    './images/ky2.jpg',
-                    './images/ky3.png'
-                ]
+                scanCount: 30,
+                images: []
             }
         };
 
@@ -408,7 +403,6 @@
             createSnow();
             createStarfield();
             createFireflies();
-            createCastle();
             loadPredefinedImages();
             setupPostProcessing();
             setupEvents();
@@ -461,11 +455,39 @@
             }
         }
 
+        function makeSkyTexture() {
+            const c = document.createElement('canvas');
+            c.width = 1024; c.height = 512;
+            const ctx = c.getContext('2d');
+            // 垂直主渐变：顶部青蓝 → 中部深蓝 → 底部深藏蓝
+            const g = ctx.createLinearGradient(0, 0, 0, c.height);
+            g.addColorStop(0, '#2b7187');
+            g.addColorStop(0.45, '#17495f');
+            g.addColorStop(1, '#0a1c30');
+            ctx.fillStyle = g;
+            ctx.fillRect(0, 0, c.width, c.height);
+            // 右上青蓝柔光
+            const r1 = ctx.createRadialGradient(c.width * 0.82, c.height * 0.18, 0, c.width * 0.82, c.height * 0.18, c.width * 0.5);
+            r1.addColorStop(0, 'rgba(96, 190, 205, 0.35)');
+            r1.addColorStop(1, 'rgba(96, 190, 205, 0)');
+            ctx.fillStyle = r1;
+            ctx.fillRect(0, 0, c.width, c.height);
+            // 左下压暗
+            const r2 = ctx.createRadialGradient(c.width * 0.1, c.height * 0.95, 0, c.width * 0.1, c.height * 0.95, c.width * 0.55);
+            r2.addColorStop(0, 'rgba(6, 18, 34, 0.7)');
+            r2.addColorStop(1, 'rgba(6, 18, 34, 0)');
+            ctx.fillStyle = r2;
+            ctx.fillRect(0, 0, c.width, c.height);
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
         function initThree() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
-            // 场景背景留空，透出 CSS 梦幻渐变；renderer 已开启 alpha
-            scene.background = null;
+            // 场景内蓝青渐变天空，不依赖 CSS 透明透出
+            scene.background = makeSkyTexture();
             scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.008); // 雾气更通透
 
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -1119,7 +1141,8 @@
             bgMusic.volume = 0.5;
             bgMusic.loop = true;
             musicBtn.disabled = false;
-            musicNameEl.innerText = '正在播放：' + f.name;
+            const songName = f.name.replace(/\.[^.]+$/, '');
+            musicNameEl.innerText = '正在播放：' + songName;
             musicBtn.innerText = '暂停音乐';
             bgMusic.play().catch(() => { musicBtn.innerText = '播放音乐'; });
         }
