@@ -9,13 +9,12 @@
         body {
             margin: 0;
             overflow: hidden;
-            /* 梦幻深空：紫蓝夜幕 + 玫瑰紫 / 青蓝柔光叠加 */
+            /* 参考视频背景：深藏蓝 → 青蓝(湖蓝)斜向渐变，右上青蓝光晕，左下压暗 */
             background:
-                radial-gradient(ellipse 80% 60% at 50% 120%, rgba(120, 70, 160, 0.35), transparent 60%),
-                radial-gradient(ellipse 70% 55% at 18% 18%, rgba(130, 90, 190, 0.28), transparent 60%),
-                radial-gradient(ellipse 70% 55% at 86% 28%, rgba(70, 130, 190, 0.28), transparent 60%),
-                radial-gradient(circle at 50% 40%, #1b1736 0%, #0d1026 55%, #070a18 100%);
-            background-color: #070a18; /* Fallback */
+                radial-gradient(ellipse 70% 60% at 82% 16%, rgba(64, 158, 182, 0.38), transparent 60%),
+                radial-gradient(ellipse 75% 62% at 12% 88%, rgba(8, 26, 50, 0.65), transparent 60%),
+                linear-gradient(135deg, #0a1c33 0%, #113a52 50%, #1c5f78 100%);
+            background-color: #0a1c33; /* Fallback */
             font-family: 'Times New Roman', serif;
         }
         #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
@@ -64,6 +63,26 @@
             font-family: 'Cinzel', 'Times New Roman', serif;
             opacity: 0.9;
             transition: opacity 0.5s ease;
+            align-self: flex-start;
+            margin-left: 60px;
+            text-align: left;
+        }
+
+        /* 英文艺术体副标题 */
+        #title-en {
+            align-self: flex-start;
+            margin-left: 64px;
+            margin-top: 6px;
+            font-family: 'Great Vibes', 'Cinzel', cursive;
+            font-size: 38px;
+            font-weight: 400;
+            letter-spacing: 2px;
+            line-height: 1;
+            background: linear-gradient(to bottom, #ffe9c2, #d99b55);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 24px rgba(255, 220, 160, 0.35);
+            opacity: 0.92;
         }
 
         /* Controls */
@@ -206,13 +225,15 @@
         /* 手势状态提示 */
         #gesture-status {
             margin-top: 18px;
+            margin-left: 60px;
+            align-self: flex-start;
             color: rgba(252, 238, 167, 0.9);
             font-size: 13px;
             letter-spacing: 3px;
             text-shadow: 0 0 12px rgba(252, 238, 167, 0.55);
             opacity: 0.9;
             min-height: 18px;
-            text-align: center;
+            text-align: left;
         }
 
         /* Debug info for gestures */
@@ -243,7 +264,7 @@
     </style>
     
     <style>
-        @import url('https://miaoda.feishu.cn/fonts/css2?family=Cinzel:wght@400;700&display=swap');
+        @import url('https://miaoda.feishu.cn/fonts/css2?family=Cinzel:wght@400;700&family=Great+Vibes&display=swap');
     </style>
 
     <script type="importmap">
@@ -267,6 +288,7 @@
 
     <div id="ui-layer">
         <h1>圣诞快乐</h1>
+        <div id="title-en">Merry Christmas</div>
         <div id="gesture-status">握拳聚拢 · 张开散开 · 捏合聚焦</div>
 
         <div class="controls-wrapper">
@@ -323,8 +345,8 @@
         // --- 核心配置 ---
         const CONFIG = {
             colors: {
-                bg: 0x070a18, // 深邃夜空（scene 背景留空后由 CSS 渐变透出）
-                fog: 0x14102e, // 梦幻紫蓝雾
+                bg: 0x0a1c33, // 深藏蓝夜空（scene 背景留空后由 CSS 渐变透出）
+                fog: 0x0e2a3f, // 青蓝夜雾
                 champagneGold: 0xffd966,
                 deepGreen: 0x03180a,
                 accentRed: 0x990000,
@@ -452,6 +474,7 @@
             renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
             renderer.setSize(window.innerWidth, window.innerHeight);
             renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+            renderer.setClearColor(0x000000, 0); // 透明清屏，透出 CSS 渐变背景
             renderer.toneMapping = THREE.ReinhardToneMapping; 
             renderer.toneMappingExposure = 2.2; 
             container.appendChild(renderer.domElement);
@@ -487,8 +510,8 @@
             fill.position.set(0, 0, 50);
             scene.add(fill);
 
-            // 紫粉梦幻补光，营造暮光氛围
-            const dreamPurple = new THREE.PointLight(0x9966ff, 60, 120);
+            // 青蓝月光补光，营造清冷夜雾氛围
+            const dreamPurple = new THREE.PointLight(0x66b8ff, 60, 120);
             dreamPurple.position.set(-20, 10, -25);
             scene.add(dreamPurple);
         }
@@ -604,7 +627,7 @@
             const phases = [];
             const cWhite = new THREE.Color(0xffffff);
             const cGold = new THREE.Color(0xffe6a8);
-            const cPink = new THREE.Color(0xffc9e6);
+            const cIce = new THREE.Color(0xcfeeff);
             const cBlue = new THREE.Color(0xbcd4ff);
 
             for (let i = 0; i < CONFIG.particles.starCount; i++) {
@@ -617,7 +640,7 @@
                     r * Math.sin(phi) * Math.sin(theta)
                 );
                 const pick = Math.random();
-                const c = pick < 0.55 ? cWhite : pick < 0.75 ? cGold : pick < 0.9 ? cPink : cBlue;
+                const c = pick < 0.55 ? cWhite : pick < 0.75 ? cGold : pick < 0.9 ? cIce : cBlue;
                 colors.push(c.r, c.g, c.b);
                 phases.push(Math.random() * Math.PI * 2);
             }
@@ -659,7 +682,7 @@
             const colors = [];
             const phases = [];
             const base = [];
-            const palette = [0xffd966, 0xff9ecb, 0x9fd8ff, 0xc9a8ff];
+            const palette = [0xffd966, 0xfff3d6, 0x9fd8ff, 0x7fd4e8];
 
             for (let i = 0; i < CONFIG.particles.fireflyCount; i++) {
                 const x = THREE.MathUtils.randFloatSpread(70);
