@@ -1285,6 +1285,12 @@
             musicBtn.disabled = false;
             musicNameEl.innerText = 'Santa Tell Me';
             musicBtn.innerText = '播放音乐';
+            // 点击“进入”属于用户手势，尝试直接播放；被浏览器拦截则保留手动按钮
+            bgMusic.play().then(() => {
+                musicBtn.innerText = '暂停音乐';
+            }).catch(() => {
+                musicBtn.innerText = '播放音乐';
+            });
         }
         function handleMusicUpload(e) {
             const f = e.target.files && e.target.files[0];
@@ -1304,13 +1310,17 @@
             musicBtn.innerText = '暂停音乐';
             bgMusic.play().catch(() => { musicBtn.innerText = '播放音乐'; });
         }
-        function toggleMusic() {
+        async function toggleMusic() {
             bgMusic = document.getElementById('bg-music');
             musicBtn = document.getElementById('music-btn');
             if (!bgMusic || !bgMusic.src) return;
             if (bgMusic.paused) {
-                bgMusic.play();
-                musicBtn.innerText = '暂停音乐';
+                try {
+                    await bgMusic.play();
+                    musicBtn.innerText = '暂停音乐';
+                } catch {
+                    musicBtn.innerText = '播放音乐';
+                }
             } else {
                 bgMusic.pause();
                 musicBtn.innerText = '播放音乐';
