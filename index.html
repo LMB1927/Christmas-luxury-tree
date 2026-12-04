@@ -10,11 +10,9 @@
         body {
             margin: 0;
             overflow: hidden;
-            /* 兜底：与场景天空一致的深藏蓝 → 青蓝渐变 */
-            background:
-                radial-gradient(ellipse 70% 60% at 82% 16%, rgba(96, 190, 205, 0.3), transparent 60%),
-                linear-gradient(180deg, #2b7187 0%, #17495f 45%, #0a1c30 100%);
-            background-color: #0a1c30; /* Fallback */
+            /* 纯黑深空兜底，极光在 3D 场景内叠加 */
+            background: #04060b;
+            background-color: #04060b;
             font-family: 'Times New Roman', serif;
         }
         #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
@@ -345,8 +343,8 @@
         // --- 核心配置 ---
         const CONFIG = {
             colors: {
-                bg: 0x0a1c33, // 深藏蓝夜空（scene 背景留空后由 CSS 渐变透出）
-                fog: 0x0e2a3f, // 青蓝夜雾
+                bg: 0x04060b, // 纯黑深空背景
+                fog: 0x05070d, // 近黑夜雾
                 champagneGold: 0xffd966,
                 deepGreen: 0x03180a,
                 accentRed: 0x990000,
@@ -488,8 +486,8 @@
         function initThree() {
             const container = document.getElementById('canvas-container');
             scene = new THREE.Scene();
-            // 场景内蓝青渐变天空，不依赖 CSS 透明透出
-            scene.background = makeSkyTexture();
+            // 纯黑深空背景，极光光束在其上叠加
+            scene.background = new THREE.Color(0x04060b);
             scene.fog = new THREE.FogExp2(CONFIG.colors.fog, 0.008); // 雾气更通透
 
             camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 1000);
@@ -759,53 +757,85 @@
             fireflySystem.geometry.attributes.position.needsUpdate = true;
         }
 
-        // --- 北极光帘幕 ---
-        function makeAuroraTexture() {
-            const c = document.createElement('canvas');
-            c.width = 512; c.height = 512;
-            const ctx = c.getContext('2d');
-            ctx.clearRect(0, 0, 512, 512);
-            ctx.globalCompositeOperation = 'lighter';
-            ctx.filter = 'blur(10px)';
-            const bands = [
-                { x: 130, w: 170, top: '80,240,170', mid: '70,190,230' },
-                { x: 270, w: 190, top: '70,190,230', mid: '170,120,255' },
-                { x: 400, w: 160, top: '170,120,255', mid: '70,190,230' }
-            ];
-            bands.forEach(b => {
-                const g = ctx.createLinearGradient(0, 0, 0, 512);
-                g.addColorStop(0, `rgba(${b.top},0.95)`);
-                g.addColorStop(0.55, `rgba(${b.mid},0.42)`);
-                g.addColorStop(1, 'rgba(0,0,0,0)');
-                ctx.fillStyle = g;
-                ctx.fillRect(b.x - b.w / 2, 0, b.w, 512);
-            });
-            ctx.filter = 'none';
-            const tex = new THREE.CanvasTexture(c);
-            tex.colorSpace = THREE.SRGBColorSpace;
-            tex.wrapS = THREE.RepeatWrapping;
-            return tex;
-        }
+        // --- 北极光：着色器波浪帘幕 ---
+        const AURORA_VERT = `
+            varying vec2 vUv;
+            void main(){
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+        `;
+        const AURORA_FRAG = `
+            uniform float uTime;
+            uniform float uSeed;
+            varying vec2 vUv;
+
+            float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123); }
+            float noise(vec2 p){
+                vec2 i = floor(p), f = fract(p);
+                f = f * f * (3.0 - 2.0 * f);
+                return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x),
+                           mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
+            }
+
+            void main(){
+                vec2 uv = vUv;
+                vec3 col = vec3(0.0);
+                float glow = 0.0;
+
+                // 三层起伏波浪帘幕
+                for(int i = 0; i < 3; i++){
+                    float fi = float(i);
+                    float t = uTime;
+                    float speed = 0.12 + fi * 0.06;
+                    float baseY = 0.86 - fi * 0.16;
+                    float amp = 0.07 + fi * 0.02;
+                    // 主波浪 + 次褶皱，形成自然弯曲的绸带
+                    float wave = sin(uv.x * (2.5 + fi * 1.3) + t * speed + uSeed + fi * 2.0) * amp;
+                    wave += 0.04 * sin(uv.x * 8.0 - t * 0.25 + fi * 1.7);
+                    float center = baseY + wave;
+                    float d = abs(uv.y - center);
+                    float band = smoothstep(0.085, 0.0, d);
+                    // 褶皱噪声，让光带厚薄、明暗不均
+                    float n = noise(vec2(uv.x * 7.0 + fi * 3.0, t * 0.15 + fi));
+                    band *= 0.5 + 0.5 * n;
+                    // 薄荷绿 -> 青蓝 -> 淡紫
+                    vec3 green  = vec3(0.30, 0.85, 0.68);
+                    vec3 cyan   = vec3(0.30, 0.72, 0.88);
+                    vec3 purple = vec3(0.62, 0.45, 0.85);
+                    vec3 lc = mix(green, cyan, clamp(uv.y * 2.2, 0.0, 1.0));
+                    lc = mix(lc, purple, fi * 0.45);
+                    col += lc * band * 0.7;
+                    glow += band;
+                }
+                // 下部快速压黑，只在天空上部留光带
+                float fade = smoothstep(0.0, 0.45, uv.y);
+                col *= fade;
+                float alpha = clamp(glow, 0.0, 1.0) * fade;
+                gl_FragColor = vec4(col, alpha);
+            }
+        `;
 
         function createAurora() {
-            const tex = makeAuroraTexture();
+            const geo = new THREE.PlaneGeometry(170, 95);
             const defs = [
-                { x: -20, y: 12, z: -55, w: 72, h: 34, rot: 0.08, op: 0.50, speed: 0.35 },
-                { x: 18, y: 14, z: -58, w: 62, h: 30, rot: -0.07, op: 0.42, speed: 0.28 },
-                { x: 0,  y: 16, z: -62, w: 84, h: 26, rot: 0.02, op: 0.36, speed: 0.22 }
+                { seed: 0.0, op: 0.65, y: 8,  z: -72 },
+                { seed: 3.1, op: 0.40, y: 10, z: -78 }
             ];
-            defs.forEach((d, i) => {
-                const mat = new THREE.MeshBasicMaterial({
-                    map: tex, transparent: true, blending: THREE.AdditiveBlending,
-                    depthWrite: false, side: THREE.DoubleSide, opacity: d.op, fog: false
+            defs.forEach((d) => {
+                const mat = new THREE.ShaderMaterial({
+                    uniforms: { uTime: { value: 0 }, uSeed: { value: d.seed } },
+                    vertexShader: AURORA_VERT,
+                    fragmentShader: AURORA_FRAG,
+                    transparent: true,
+                    blending: THREE.AdditiveBlending,
+                    depthWrite: false,
+                    side: THREE.DoubleSide,
+                    fog: false
                 });
-                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h), mat);
-                mesh.position.set(d.x, d.y, d.z);
-                mesh.rotation.z = d.rot;
-                mesh.userData = {
-                    baseY: d.y, baseRot: d.rot, phase: i * 2.1,
-                    speed: d.speed, baseOpacity: d.op
-                };
+                const mesh = new THREE.Mesh(geo, mat);
+                mesh.position.set(0, d.y, d.z);
+                mesh.userData.baseOpacity = d.op;
                 scene.add(mesh);
                 auroraMeshes.push(mesh);
             });
@@ -815,11 +845,8 @@
             if (!auroraMeshes.length) return;
             const t = clock.elapsedTime;
             auroraMeshes.forEach(m => {
-                const u = m.userData;
-                m.position.y = u.baseY + Math.sin(t * u.speed + u.phase) * 1.6;
-                m.rotation.z = u.baseRot + Math.sin(t * 0.3 + u.phase) * 0.05;
-                m.material.opacity = u.baseOpacity * (0.72 + 0.28 * Math.sin(t * 0.5 + u.phase));
-                if (m.material.map) m.material.map.offset.x = (t * 0.015 + u.phase) % 1;
+                m.material.uniforms.uTime.value = t;
+                m.material.opacity = m.userData.baseOpacity;
             });
         }
 
