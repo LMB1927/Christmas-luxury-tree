@@ -15,6 +15,31 @@
             background-color: #04060b;
             font-family: 'Times New Roman', serif;
         }
+        /* 密码门 */
+        #gate {
+            position: fixed; inset: 0; z-index: 200; background: #04060b;
+            display: flex; align-items: center; justify-content: center;
+            transition: opacity 0.5s ease;
+        }
+        .gate-card { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        .gate-title {
+            color: #fceea7; font-size: 34px; letter-spacing: 6px;
+            font-family: 'Great Vibes', cursive; text-shadow: 0 0 30px rgba(252,238,167,.5);
+        }
+        .gate-sub { color: #9aa7c7; font-size: 13px; letter-spacing: 3px; }
+        #gate-pass {
+            background: rgba(255,255,255,.06); border: 1px solid rgba(212,175,55,.4);
+            border-radius: 8px; padding: 11px 14px; color: #fff; font-size: 15px;
+            width: 220px; text-align: center; outline: none;
+        }
+        #gate-pass:focus { border-color: #d4af37; }
+        #gate-btn {
+            background: linear-gradient(135deg,#d4af37,#b8860b); color: #1a1206;
+            border: none; border-radius: 8px; padding: 11px 36px; font-size: 14px;
+            letter-spacing: 4px; cursor: pointer;
+        }
+        #gate-err { color: #ff9a9a; font-size: 12px; height: 16px; }
+
         #canvas-container { width: 100vw; height: 100vh; position: absolute; top: 0; left: 0; z-index: 1; }
         
         /* UI Overlay */
@@ -277,6 +302,16 @@
 </head>
 <body>
 
+    <div id="gate">
+        <div class="gate-card">
+            <div class="gate-title">圣诞回忆</div>
+            <div class="gate-sub">请输入访问密码</div>
+            <input type="password" id="gate-pass" placeholder="密码" autocomplete="off">
+            <button id="gate-btn">进 入</button>
+            <div id="gate-err"></div>
+        </div>
+    </div>
+
     <div id="loader">
         <div class="spinner"></div>
         <div class="loader-text">正在加载回忆</div>
@@ -361,9 +396,8 @@
             camera: { z: 50 },
             
             preload: {
-                // 空目录下不要猜文件名发请求（会产生一堆 404 拖慢首屏）；
-                // 把照片放进 images/ 后再改为 true 即可自动扫描 1.jpg ~ 30.jpg
-                autoScanLocal: false,
+                // 扫描 images/ 目录下 1.jpg ~ 30.jpg（不存在的会快速跳过）
+                autoScanLocal: true,
                 scanCount: 30,
                 images: []
             }
@@ -434,8 +468,8 @@
 
             if (CONFIG.preload.autoScanLocal) {
                 for (let i = 1; i <= CONFIG.preload.scanCount; i++) {
-                    const pathJpg = `./images/(${i}).jpg`;
-                    const pathPng = `./images/(${i}).png`;
+                    const pathJpg = `./images/${i}.jpg`;
+                    const pathPng = `./images/${i}.png`;
                     loader.load(pathJpg, 
                         (t) => { 
                             t.colorSpace = THREE.SRGBColorSpace; 
@@ -1594,7 +1628,27 @@
             composer.render();
         }
 
-        init();
+        // --- 访问密码门：密码通过前不初始化场景、不加载照片 ---
+        // 想改密码：修改下面这个字符串即可
+        const GATE_PASSWORD = '20261224';
+        const gateEl = document.getElementById('gate');
+        const gatePass = document.getElementById('gate-pass');
+        const gateErr = document.getElementById('gate-err');
+        let gatePassed = false;
+        function enterSite() {
+            if (gatePassed) return;
+            if (gatePass.value === GATE_PASSWORD) {
+                gatePassed = true;
+                gateEl.style.opacity = '0';
+                setTimeout(() => gateEl.remove(), 500);
+                init();
+            } else {
+                gateErr.textContent = '密码不正确，请重试';
+                gatePass.select();
+            }
+        }
+        document.getElementById('gate-btn').addEventListener('click', enterSite);
+        gatePass.addEventListener('keydown', (e) => { if (e.key === 'Enter') enterSite(); });
     </script>
 </body>
 </html>

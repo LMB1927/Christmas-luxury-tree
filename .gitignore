@@ -4,5 +4,5 @@ node_modules/
 Thumbs.db
 *.log
 
-# ÕÕÆ¬Ö»·Å±¾µØ£¬²»ÉÏ´«
-images/
+# 照片需随仓库推送到 Pages 才能在线上展示，不再忽略 images/
+# images/
