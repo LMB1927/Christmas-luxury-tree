@@ -188,27 +188,27 @@
         /* Preview panel */
         #preview-panel {
             position: absolute;
-            right: 30px;
-            bottom: 30px;
-            width: 240px;
-            max-height: 240px;
-            background: rgba(5, 13, 26, 0.7);
-            border: 1px solid rgba(212, 175, 55, 0.4);
-            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+            right: 20px;
+            bottom: 20px;
+            width: 150px;
+            max-height: 150px;
+            background: rgba(5, 13, 26, 0.6);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            box-shadow: 0 0 16px rgba(0,0,0,0.6);
             border-radius: 4px;
-            padding: 10px;
+            padding: 7px;
             box-sizing: border-box;
             pointer-events: auto;
             z-index: 40;
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 5px;
             backdrop-filter: blur(5px);
         }
 
         #preview-title {
             color: rgba(212, 175, 55, 0.8);
-            font-size: 10px;
+            font-size: 9px;
             letter-spacing: 2px;
             text-transform: uppercase;
             margin: 0;
@@ -217,7 +217,7 @@
         #preview-list {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
-            gap: 6px;
+            gap: 4px;
             overflow: auto;
             padding-right: 2px;
         }
@@ -359,7 +359,7 @@
         <canvas id="webcam-preview" style="display:none;"></canvas>
     </div>
 
-    <audio id="bg-music" loop preload="auto" src="./music/christmas-list.mp3" style="display:none"></audio>
+    <audio id="bg-music" loop preload="auto" src="./music/santa-tell-me.mp3" style="display:none"></audio>
 
     <div id="preview-panel">
         <div id="preview-title">预览</div>
@@ -398,7 +398,7 @@
             preload: {
                 // 扫描 images/ 目录下 1.jpg ~ 30.jpg（不存在的会快速跳过）
                 autoScanLocal: true,
-                scanCount: 30,
+                scanCount: 19,
                 images: []
             }
         };
@@ -1274,7 +1274,7 @@
         
         let bgMusic, musicBtn, musicNameEl, currentMusicUrl = null;
 
-        // 内置默认背景音乐：Christmas List
+        // 内置默认背景音乐：Santa Tell Me
         function loadDefaultMusic() {
             bgMusic = document.getElementById('bg-music');
             musicBtn = document.getElementById('music-btn');
@@ -1283,7 +1283,7 @@
             bgMusic.volume = 0.5;
             bgMusic.loop = true;
             musicBtn.disabled = false;
-            musicNameEl.innerText = 'Christmas List';
+            musicNameEl.innerText = 'Santa Tell Me';
             musicBtn.innerText = '播放音乐';
         }
         function handleMusicUpload(e) {
