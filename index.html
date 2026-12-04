@@ -359,7 +359,7 @@
         <canvas id="webcam-preview" style="display:none;"></canvas>
     </div>
 
-    <audio id="bg-music" loop preload="auto" style="display:none"></audio>
+    <audio id="bg-music" loop preload="auto" src="./music/christmas-list.mp3" style="display:none"></audio>
 
     <div id="preview-panel">
         <div id="preview-title">预览</div>
@@ -442,6 +442,7 @@
             loadPredefinedImages();
             setupPostProcessing();
             setupEvents();
+            loadDefaultMusic();
             initMediaPipe().catch(() => {});
             startCameraSimple();
             
@@ -1272,6 +1273,19 @@
         }
         
         let bgMusic, musicBtn, musicNameEl, currentMusicUrl = null;
+
+        // 内置默认背景音乐：Christmas List
+        function loadDefaultMusic() {
+            bgMusic = document.getElementById('bg-music');
+            musicBtn = document.getElementById('music-btn');
+            musicNameEl = document.getElementById('music-name');
+            if (!bgMusic || !bgMusic.src) return;
+            bgMusic.volume = 0.5;
+            bgMusic.loop = true;
+            musicBtn.disabled = false;
+            musicNameEl.innerText = 'Christmas List';
+            musicBtn.innerText = '播放音乐';
+        }
         function handleMusicUpload(e) {
             const f = e.target.files && e.target.files[0];
             if (!f) return;
