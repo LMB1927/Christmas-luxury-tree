@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>豪华圣诞树 - 圣诞特别版</title>
+    <link rel="preload" as="fetch" crossorigin="anonymous" href="https://fastly.jsdelivr.net/gh/LMB1927/Christmas-luxury-tree@main/models/hand_landmarker.task">
     <style>
         /* 修改背景为深色渐变，不再是纯黑 */
         body {
@@ -1236,7 +1237,7 @@
                 try {
                     handLandmarker = await HandLandmarker.createFromOptions(vision, {
                         baseOptions: {
-                            modelAssetPath: `models/hand_landmarker.task`,
+                            modelAssetPath: `https://fastly.jsdelivr.net/gh/LMB1927/Christmas-luxury-tree@main/models/hand_landmarker.task`,
                             delegate
                         },
                         runningMode: "VIDEO",
