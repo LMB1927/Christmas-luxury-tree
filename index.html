@@ -390,6 +390,7 @@
         let snowSystem; // 雪花系统
         let starSystem; // 背景星空
         let fireflySystem; // 漂浮萤火
+        let auroraMeshes = []; // 北极光帘幕
         const debugInfo = document.getElementById('debug-info');
         const modelStatus = document.getElementById('model-status');
 
@@ -403,6 +404,7 @@
             createSnow();
             createStarfield();
             createFireflies();
+            createAurora();
             loadPredefinedImages();
             setupPostProcessing();
             setupEvents();
@@ -755,6 +757,70 @@
                 pos[i * 3 + 2] = base[i * 3 + 2] + Math.sin(t * 0.3 + p * 1.3) * 1.0;
             }
             fireflySystem.geometry.attributes.position.needsUpdate = true;
+        }
+
+        // --- 北极光帘幕 ---
+        function makeAuroraTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512; c.height = 512;
+            const ctx = c.getContext('2d');
+            ctx.clearRect(0, 0, 512, 512);
+            ctx.globalCompositeOperation = 'lighter';
+            ctx.filter = 'blur(10px)';
+            const bands = [
+                { x: 130, w: 170, top: '80,240,170', mid: '70,190,230' },
+                { x: 270, w: 190, top: '70,190,230', mid: '170,120,255' },
+                { x: 400, w: 160, top: '170,120,255', mid: '70,190,230' }
+            ];
+            bands.forEach(b => {
+                const g = ctx.createLinearGradient(0, 0, 0, 512);
+                g.addColorStop(0, `rgba(${b.top},0.95)`);
+                g.addColorStop(0.55, `rgba(${b.mid},0.42)`);
+                g.addColorStop(1, 'rgba(0,0,0,0)');
+                ctx.fillStyle = g;
+                ctx.fillRect(b.x - b.w / 2, 0, b.w, 512);
+            });
+            ctx.filter = 'none';
+            const tex = new THREE.CanvasTexture(c);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.wrapS = THREE.RepeatWrapping;
+            return tex;
+        }
+
+        function createAurora() {
+            const tex = makeAuroraTexture();
+            const defs = [
+                { x: -20, y: 12, z: -55, w: 72, h: 34, rot: 0.08, op: 0.50, speed: 0.35 },
+                { x: 18, y: 14, z: -58, w: 62, h: 30, rot: -0.07, op: 0.42, speed: 0.28 },
+                { x: 0,  y: 16, z: -62, w: 84, h: 26, rot: 0.02, op: 0.36, speed: 0.22 }
+            ];
+            defs.forEach((d, i) => {
+                const mat = new THREE.MeshBasicMaterial({
+                    map: tex, transparent: true, blending: THREE.AdditiveBlending,
+                    depthWrite: false, side: THREE.DoubleSide, opacity: d.op, fog: false
+                });
+                const mesh = new THREE.Mesh(new THREE.PlaneGeometry(d.w, d.h), mat);
+                mesh.position.set(d.x, d.y, d.z);
+                mesh.rotation.z = d.rot;
+                mesh.userData = {
+                    baseY: d.y, baseRot: d.rot, phase: i * 2.1,
+                    speed: d.speed, baseOpacity: d.op
+                };
+                scene.add(mesh);
+                auroraMeshes.push(mesh);
+            });
+        }
+
+        function updateAurora() {
+            if (!auroraMeshes.length) return;
+            const t = clock.elapsedTime;
+            auroraMeshes.forEach(m => {
+                const u = m.userData;
+                m.position.y = u.baseY + Math.sin(t * u.speed + u.phase) * 1.6;
+                m.rotation.z = u.baseRot + Math.sin(t * 0.3 + u.phase) * 0.05;
+                m.material.opacity = u.baseOpacity * (0.72 + 0.28 * Math.sin(t * 0.5 + u.phase));
+                if (m.material.map) m.material.map.offset.x = (t * 0.015 + u.phase) % 1;
+            });
         }
 
         // --- 远景梦幻城堡 ---
@@ -1460,6 +1526,7 @@
             updateSnow();
             updateStars();
             updateFireflies();
+            updateAurora();
 
             composer.render();
         }
